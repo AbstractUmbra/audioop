@@ -11,6 +11,8 @@ on:
       - audioop/**
       - tests/**
       - .github/workflows/build-ci.yaml
+      - pyproject.toml
+      - setup.py
 
   pull_request:
     branches:
