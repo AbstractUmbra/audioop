@@ -388,7 +388,9 @@ static const int stepsizeTable[89] = {
             SETINT32((cp), (i), (val));         \
     } while(0)
 
+#ifndef Py_TARGET_ABI3T
 static PyModuleDef audioopmodule;
+#endif
 
 typedef struct {
     PyObject *AudioopError;
@@ -1978,6 +1980,11 @@ audioop_exec(PyObject* module)
     return 0;
 }
 
+/*
+    This slot array can be merged into `audioop_slot_array` defined later
+    if/when Python 3.14 support is dropped:
+    https://docs.python.org/3.15/howto/abi3t-migration.html#merging-slot-arrays
+*/
 static PyModuleDef_Slot audioop_slots[] = {
     {Py_mod_exec, audioop_exec},
     {Py_mod_multiple_interpreters, Py_MOD_PER_INTERPRETER_GIL_SUPPORTED},
@@ -1985,6 +1992,7 @@ static PyModuleDef_Slot audioop_slots[] = {
     {0, NULL}
 };
 
+#ifndef Py_TARGET_ABI3T
 static struct PyModuleDef audioopmodule = {
     PyModuleDef_HEAD_INIT,
     "audioop",
@@ -2002,3 +2010,36 @@ PyInit__audioop(void)
 {
     return PyModuleDef_Init(&audioopmodule);
 }
+#else
+PyABIInfo_VAR(abi_info);
+
+static PySlot audioop_slot_array[] = {
+    PySlot_STATIC_DATA(Py_mod_abi, &abi_info),
+    PySlot_STATIC_DATA(Py_mod_name, "audioop"),
+    PySlot_SIZE(Py_mod_state_size, sizeof(audioop_state)),
+    PySlot_STATIC_DATA(Py_mod_methods, audioop_methods),
+    PySlot_STATIC_DATA(Py_mod_slots, audioop_slots),
+    PySlot_FUNC(Py_mod_state_traverse, audioop_traverse),
+    PySlot_FUNC(Py_mod_state_clear, audioop_clear),
+    PySlot_FUNC(Py_mod_state_free, audioop_free),
+    PySlot_END
+};
+
+PyMODEXPORT_FUNC
+PyModExport__audioop(void)
+{
+    return audioop_slot_array;
+}
+
+/*
+    This is a workaround for setuptools trying to export PyInit_<name> symbols.
+    This has been fixed in setuptools main but the commit was not in any release yet:
+    https://github.com/pypa/setuptools/commit/822533eb44bdc5d77aaba48f7d0c3fb9b21aabe6
+*/
+PyMODINIT_FUNC
+PyInit__audioop(void)
+{
+    PyErr_SetString(PyExc_SystemError, "PyInit_* called for module with PyModExport_*");
+    return NULL;
+}
+#endif
