@@ -25,8 +25,11 @@ macros: list[tuple[str, str | None]] = []
 options: dict[str, dict[str, str]] = {}
 py_limited_api = not Py_GIL_DISABLED or sys.version_info[:2] >= (3, 15)
 if py_limited_api:
-    macros.append(("Py_LIMITED_API", "0x030D0000"))
-    options["bdist_wheel"] = {"py_limited_api": "cp313"}
+    is_abi3t_build = sys.version_info[:2] >= (3, 15) and Py_GIL_DISABLED
+    macros.append(("Py_LIMITED_API", "0x030F0000" if is_abi3t_build else "0x030D0000"))
+    if is_abi3t_build:
+        macros.append(("Py_TARGET_ABI3T", "0x030F0000"))
+    options["bdist_wheel"] = {"py_limited_api": "cp315" if is_abi3t_build else "cp313"}
 
 extensions = [
     Extension(
