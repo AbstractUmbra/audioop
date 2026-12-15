@@ -2030,4 +2030,16 @@ PyModExport__audioop(void)
 {
     return audioop_slot_array;
 }
+
+/*
+    This is a workaround for setuptools trying to export PyInit_<name> symbols.
+    This has been fixed in setuptools main but the commit was not in any release yet:
+    https://github.com/pypa/setuptools/commit/822533eb44bdc5d77aaba48f7d0c3fb9b21aabe6
+*/
+PyMODINIT_FUNC
+PyInit__audioop(void)
+{
+    PyErr_SetString(PyExc_SystemError, "PyInit_* called for module with PyModExport_*");
+    return NULL;
+}
 #endif
